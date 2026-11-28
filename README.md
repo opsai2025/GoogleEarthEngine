@@ -8,7 +8,7 @@
 [![Sentinel-2](https://img.shields.io/badge/Imagery-Sentinel--2-087f8c?style=for-the-badge)](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED)
 [![Open Buildings](https://img.shields.io/badge/Labels-Open%20Buildings%20V3-238636?style=for-the-badge)](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons)
 
-Two original JavaScript workflows for exploring cloud-filtered surface reflectance and preparing building-label imagery in the Earth Engine Code Editor.
+Two ready-to-explore Earth Engine scripts: make monthly satellite images and create building labels for your study area.
 
 [Cloud filtering](#-pixel-level-cloud-filtering) · [Building labels](#-open-buildings--sentinel-2) · [S12OpenBuilding](#-s12openbuilding) · [Get started](#-get-started) · [Limitations](#-technical-limitations) · [References](#-references)
 
@@ -16,7 +16,7 @@ Two original JavaScript workflows for exploring cloud-filtered surface reflectan
 
 ## ☁️ Pixel-level cloud filtering
 
-**[PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js)** builds monthly Sentinel-2 composites, counts valid observations and fills some gaps from neighboring months. Pixel masking retains clear parts of accepted scenes, but cannot recover scenes discarded by the initial scene-level filter.
+**[PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js)** brings clear satellite observations together into one image per month. It counts available observations and tries to fill gaps using nearby months. It first removes very cloudy scenes, so clear areas in those rejected scenes are not used.
 
 ![Sentinel-2 cloud filtering workflow: join, mask, monthly median, temporal fill, assessment and export](assets/cloud_filtering_workflow.svg)
 
@@ -29,9 +29,15 @@ Two original JavaScript workflows for exploring cloud-filtered surface reflectan
 
 > **Ordering caveat:** candidates are sorted by increasing time distance, but Earth Engine’s mosaic prioritizes the last valid image. The script can select the **most distant**, rather than the closest, available candidate. See the [mosaic documentation](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic).
 
+### Understand the output
+
+The exported `fill_source` band explains where each pixel came from. The script creates export tasks only for months it assesses as complete, so inspect masks separately as described below.
+
+![Fill source guide: zero is original, one is filled from another month, and two is still masked](assets/fill_source_guide.svg)
+
 ## 🏘️ Open Buildings + Sentinel-2
 
-**[S2OpenBuildingv3.js](S2OpenBuildingv3.js)** rasterizes confidence-filtered Open Buildings V3 polygons and exports a binary label alongside a Sentinel-2 composite. The footprints derive from approximately 50 cm imagery; representation at 10 m is **spatial coarsening**, and small features may be lost.
+**[S2OpenBuildingv3.js](S2OpenBuildingv3.js)** turns building outlines into a simple 0/1 map and exports it with a Sentinel-2 image of the same area. The outlines come from approximately 50 cm imagery. Moving to a 10 m grid is **spatial coarsening**, so small buildings may be lost.
 
 ![Open Buildings and Sentinel-2 workflow: confidence-filtered footprints become a 10 m label while Sentinel-2 scenes become a median composite](assets/openbuilding_workflow.svg)
 
@@ -42,14 +48,12 @@ Two original JavaScript workflows for exploring cloud-filtered surface reflectan
 
 Both exports use nominal 10 m scale and EPSG:4326. A common pixel transform and exact temporal correspondence are **not** specified; verify alignment and dates before using the files as paired training data. The script does not calculate building-area fractions or guarantee that every intersecting footprint is represented.
 
-<details>
-<summary><strong>📍 View an authentic Open Buildings example</strong></summary>
+### 📍 A real Open Buildings example
 
 <p align="center">
   <img src="https://developers.google.com/earth-engine/datasets/images/GOOGLE/GOOGLE_Research_open-buildings_v3_polygons_sample.png" alt="Google Earth Engine catalog visualization of Open Buildings V3 polygons" width="76%"><br>
   <sub>Actual V3 catalog visualization, not an output of this script. Source: <a href="https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons">Google Earth Engine Data Catalog</a>; data © Google, CC BY 4.0.</sub>
 </p>
-</details>
 
 ## 🌐 S12OpenBuilding
 
@@ -66,7 +70,16 @@ The [Sen2DINOv3 research repository](https://github.com/MehdiGolkarAmoli/Sen2DIN
 
 The building script illustrates a related label-preparation step. It does not create the geographic sample, patches, splits, quality controls or complete S12OpenBuilding dataset.
 
+### 🏙️ Building predictions on real imagery
+
+<p align="center">
+  <img src="assets/figure17_qualitative_results.webp" alt="Building predictions shown in green on satellite images in different landscapes" width="94%"><br>
+  <sub>Original qualitative-results figure from <a href="https://github.com/MehdiGolkarAmoli/Sen2DINOv3/blob/main/assets/figure17_qualitative_results.webp">Sen2DINOv3</a>, by Mehdi Golkar Amoli, Mahdi Hasanlou and Mahdi Panahi. Green overlays are research-model predictions; they are not outputs of the Earth Engine scripts or verified building footprints.</sub>
+</p>
+
 ## 🚀 Get started
+
+![Steps to run a workflow: open Earth Engine, choose an area, set options, then run and review](assets/get_started.svg)
 
 1. [Register for Earth Engine](https://developers.google.com/earth-engine/guides/access) and open the [Code Editor](https://code.earthengine.google.com/) with an enabled Cloud project.
 2. Copy a script into the editor. Import an AOI named **table** for the cloud workflow, or draw/import **geometry** for the building workflow.

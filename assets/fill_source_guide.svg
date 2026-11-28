@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="218" viewBox="0 0 1200 218" role="img" aria-labelledby="title desc">
+  <title id="title">How to read the fill source layer</title><desc id="desc">Value zero identifies an original pixel, one identifies a filled pixel and two identifies a pixel that remains masked.</desc>
+  <rect width="1200" height="218" rx="24" fill="#f1f7f5"/>
+  <g font-family="Segoe UI, Trebuchet MS, sans-serif"><text x="42" y="45" font-size="15" font-weight="700" letter-spacing="2" fill="#287d73">READ THE CLOUD WORKFLOW OUTPUT</text>
+    <g transform="translate(40 68)"><rect width="350" height="112" rx="17" fill="#fff" stroke="#d4e5e0"/><circle cx="36" cy="37" r="21" fill="#d9f1e7"/><text x="36" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#137454">0</text><text x="72" y="39" font-size="20" font-weight="700" fill="#193e4b">Original</text><text x="22" y="81" font-size="15" fill="#536d73">Valid in the monthly composite</text></g>
+    <g transform="translate(440 68)"><rect width="350" height="112" rx="17" fill="#fff" stroke="#d4e5e0"/><circle cx="36" cy="37" r="21" fill="#dceef6"/><text x="36" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#206981">1</text><text x="72" y="39" font-size="20" font-weight="700" fill="#193e4b">Filled</text><text x="22" y="81" font-size="15" fill="#536d73">Taken from a neighboring month</text></g>
+    <g transform="translate(840 68)"><rect width="320" height="112" rx="17" fill="#fff" stroke="#d4e5e0"/><circle cx="36" cy="37" r="21" fill="#ffeadf"/><text x="36" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#a64b30">2</text><text x="72" y="39" font-size="20" font-weight="700" fill="#193e4b">Still masked</text><text x="22" y="81" font-size="15" fill="#536d73">No valid fill was found</text></g>
+  </g>
+</svg>

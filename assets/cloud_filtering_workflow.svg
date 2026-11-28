@@ -5,47 +5,47 @@
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#72919a"/></marker>
   </defs>
   <rect width="1200" height="500" rx="24" fill="#f3f8f7"/>
-  <text x="42" y="49" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#287d73">WORKFLOW 01 / TIME SERIES</text>
-  <text x="42" y="84" font-family="Arial,sans-serif" font-size="28" font-weight="700" fill="#173b49">From observations to monthly composites</text>
+  <text x="42" y="49" font-family="Segoe UI, Trebuchet MS, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#287d73">WORKFLOW 01 / TIME SERIES</text>
+  <text x="42" y="84" font-family="Segoe UI, Trebuchet MS, sans-serif" font-size="28" font-weight="700" fill="#173b49">From observations to monthly composites</text>
   <g fill="none" stroke="#72919a" stroke-width="2.5" marker-end="url(#arrow)">
-    <path d="M256 219H277"/><path d="M486 219H507"/><path d="M716 219H737"/><path d="M946 219H967"/>
+    <path d="M256 219H265"/><path d="M486 219H495"/><path d="M716 219H725"/><path d="M946 219H955"/>
     <path d="M382 306V364H775V306"/>
   </g>
-  <g font-family="Arial,sans-serif">
+  <g font-family="Segoe UI, Trebuchet MS, sans-serif">
     <g transform="translate(37 116)">
       <rect width="219" height="190" rx="17" fill="#fff" stroke="#d3e4e2"/>
       <circle cx="36" cy="39" r="21" fill="#e4f3f2"/><g transform="translate(21 24)" fill="none" stroke="#147f79" stroke-width="2.3" stroke-linecap="round"><path d="M3 20l11-11 8 8-11 11zM5 5l7 7M18 18l7 7M20 3l7 7M3 20l-2 6 6-2"/></g>
       <text x="18" y="87" font-size="17" font-weight="700" fill="#173b49">01  Inputs + join</text>
       <text x="18" y="112" font-size="14" fill="#4c6871">Sentinel-2 SR +</text><text x="18" y="132" font-size="14" fill="#4c6871">cloud probability</text>
-      <text x="18" y="159" font-size="12" fill="#247c73">Scene cloud &lt; 10%</text>
+      <text x="18" y="159" font-size="13" fill="#247c73">Scene cloud &lt; 10%</text>
     </g>
     <g transform="translate(267 116)">
       <rect width="219" height="190" rx="17" fill="#fff" stroke="#d3e4e2"/>
       <circle cx="36" cy="39" r="21" fill="#e4f3f2"/><path d="M287 160c0-5 4-9 9-9 2-7 12-7 15-1 5-1 9 3 9 8 0 4-3 7-7 7h-18c-5 0-8-2-8-5z" fill="none" stroke="#147f79" stroke-width="2.3" transform="translate(-267 -116)"/>
       <text x="18" y="87" font-size="17" font-weight="700" fill="#173b49">02  Mask pixels</text>
       <text x="18" y="112" font-size="14" fill="#4c6871">Probability &gt; 65 AND</text><text x="18" y="132" font-size="14" fill="#4c6871">CDI &lt; −0.5</text>
-      <text x="18" y="159" font-size="12" fill="#247c73">Dilate twice · scale SR</text>
+      <text x="18" y="159" font-size="13" fill="#247c73">Dilate twice · scale SR</text>
     </g>
     <g transform="translate(497 116)">
       <rect width="219" height="190" rx="17" fill="#fff" stroke="#d3e4e2"/>
       <circle cx="36" cy="39" r="21" fill="#e4f3f2"/><g fill="none" stroke="#147f79" stroke-width="2"><rect x="23" y="27" width="25" height="25" rx="2"/><path d="M31 27v25M40 27v25M23 35h25M23 44h25"/></g>
       <text x="18" y="87" font-size="17" font-weight="700" fill="#173b49">03  Composite</text>
       <text x="18" y="112" font-size="14" fill="#4c6871">Monthly median +</text><text x="18" y="132" font-size="14" fill="#4c6871">valid B4 frequency</text>
-      <text x="18" y="159" font-size="12" fill="#247c73">12 spectral bands</text>
+      <text x="18" y="159" font-size="13" fill="#247c73">12 spectral bands</text>
     </g>
     <g transform="translate(727 116)">
       <rect width="219" height="190" rx="17" fill="#fff" stroke="#d3e4e2"/>
       <circle cx="36" cy="39" r="21" fill="#fff0d6"/><g fill="none" stroke="#ba7a1e" stroke-width="2.2" stroke-linecap="round"><circle cx="36" cy="39" r="12"/><path d="M36 31v9l6 4"/></g>
       <text x="18" y="87" font-size="17" font-weight="700" fill="#173b49">04  Fill B4 gaps</text>
       <text x="18" y="112" font-size="14" fill="#4c6871">Neighboring images</text><text x="18" y="132" font-size="14" fill="#4c6871">mosaicked into gaps</text>
-      <text x="18" y="159" font-size="12" fill="#a76817">See ordering note below</text>
+      <text x="18" y="159" font-size="13" fill="#a76817">See ordering note below</text>
     </g>
     <g transform="translate(957 116)">
       <rect width="206" height="190" rx="17" fill="#173f4c"/>
       <circle cx="36" cy="39" r="21" fill="#285965"/><g fill="none" stroke="#b9ece0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M27 39l6 6 12-13"/><path d="M25 50h22"/></g>
       <text x="18" y="87" font-size="17" font-weight="700" fill="#fff">05  Assess + export</text>
       <text x="18" y="112" font-size="14" fill="#d6e9e7">Fill source + B4</text><text x="18" y="132" font-size="14" fill="#d6e9e7">completeness check</text>
-      <text x="18" y="159" font-size="12" fill="#99d9c8">Complete months → Drive</text>
+      <text x="18" y="159" font-size="13" fill="#99d9c8">Complete months → Drive</text>
     </g>
     <rect x="500" y="343" width="255" height="43" rx="21" fill="#e3f0ed"/>
     <text x="628" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#286d67">Candidates: M−2 · M−1 · M+1</text>
