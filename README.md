@@ -10,93 +10,46 @@
 
 Two original JavaScript workflows for exploring cloud-filtered surface reflectance and preparing building-label imagery in the Earth Engine Code Editor.
 
-[Workflows](#-workflows) · [Cloud filtering](#-pixel-level-cloud-filtering) · [Building labels](#-open-buildings--sentinel-2) · [S12OpenBuilding](#-s12openbuilding) · [Get started](#-get-started) · [Limitations](#-technical-limitations) · [References](#-references)
+[Cloud filtering](#-pixel-level-cloud-filtering) · [Building labels](#-open-buildings--sentinel-2) · [S12OpenBuilding](#-s12openbuilding) · [Get started](#-get-started) · [Limitations](#-technical-limitations) · [References](#-references)
 
 </div>
 
-## 🌍 Workflows
-
-| | Workflow | What it produces | Typical use |
-|---|---|---|---|
-| ☁️ | [PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js) | Monthly 12-band composites, observation frequency and fill-source codes | Time-series exploration and land-surface monitoring |
-| 🏘️ | [S2OpenBuildingv3.js](S2OpenBuildingv3.js) | Sentinel-2 median composite and a 10 m binary building-label raster | GeoAI, semantic segmentation and building mapping |
-
-Both scripts are original examples with fixed parameters. They require an Earth Engine project and an area of interest (AOI); review the [limitations](#-technical-limitations) before analytical use.
-
 ## ☁️ Pixel-level cloud filtering
 
-This workflow combines a scene-level metadata filter with a pixel-level cloud test. Unlike using scene cloud percentage alone, pixel masking can retain clear observations within accepted scenes and allows the monthly composite to draw on different observations at different pixels. It cannot recover clear pixels from scenes already excluded by the metadata filter, and it does not ensure that the remaining pixels are cloud-free.
+**[PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js)** builds monthly Sentinel-2 composites, counts valid observations and fills some gaps from neighboring months. Pixel masking retains clear parts of accepted scenes, but cannot recover scenes discarded by the initial scene-level filter.
 
-```mermaid
-flowchart LR
-  A[Sentinel-2 SR<br/>AOI, dates, scene cloud &lt; 10%] --> C[Join by system:index]
-  B[Cloud probability] --> C
-  C --> D[Probability &gt; 65 AND CDI &lt; -0.5<br/>dilate; mask; scale]
-  D --> E[Monthly median<br/>and B4 observation frequency]
-  D --> F[Adjacent-month candidate images<br/>M−1, M+1, M−2]
-  E --> G[Fill gaps in months with data]
-  F --> G
-  G --> H[Fill-source and completeness check]
-  H --> I[Export months assessed complete<br/>12 bands + frequency + fill source]
-  classDef input fill:#e1f1fb,stroke:#24719a,color:#102a43;
-  classDef process fill:#e4f4ec,stroke:#24815a,color:#123e2b;
-  classDef output fill:#fff2d7,stroke:#bd832a,color:#503500;
-  class A,B input; class C,D,E,F,G,H process; class I output;
-```
+![Sentinel-2 cloud filtering workflow: join, mask, monthly median, temporal fill, assessment and export](assets/cloud_filtering_workflow.svg)
 
-### Method and defaults
+| Stage | Implemented method |
+|---|---|
+| **Inputs** | 2024-01-01 to 2025-01-01 (exclusive), with two months before and one after for candidates; scene cloud cover < 10%. Join surface reflectance and cloud probability by system:index. |
+| **Mask** | Cloud probability > 65 **and** CDI < −0.5; dilate twice using a 20 m circular kernel. Scale the 12 spectral bands by 0.0001. |
+| **Composite + fill** | Monthly median and valid B4 observation frequency. Fill B4 gaps in months with data using masked images from M−2, M−1 and M+1. |
+| **Export** | Months assessed complete: 12 spectral bands, frequency and fill_source (0 original, 1 filled, 2 still masked), Float64, 10 m, EPSG:32638, to Drive. |
 
-1. Filter [`COPERNICUS/S2_SR_HARMONIZED`](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) by AOI, date and `CLOUDY_PIXEL_PERCENTAGE < 10`; retrieve cloud probabilities for the same extended interval and join on `system:index`.
-2. Flag a pixel only when cloud probability is **greater than 65 AND** the Sentinel-2 cloud displacement index (CDI) is **less than −0.5**. Dilate the flag twice with a 20 m circular kernel, mask it, retain 12 spectral bands and multiply by `0.0001`. No separate shadow mask is implemented.
-3. Build a median composite per month. `frequency` counts valid B4 observations at each pixel; `validity_mask` indicates frequency greater than zero. Counts and completeness are evaluated at 10 m over the AOI.
-4. For months with images and B4 gaps, gather individually masked observations from M−1, M+1 and M−2, sort by absolute acquisition-time distance from the 16th day of the target month, mosaic them and use the result to fill gaps. **The implementation sorts ascending, but Earth Engine mosaics prioritize the last valid image; consequently the most distant available candidate is prioritized, contrary to the script's closest-first comments.** See the [mosaic documentation](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic).
-5. Report original and remaining masked pixels, display original/gap-filled RGB layers and `fill_source`, and create Drive export tasks for months assessed complete. Months without any input images are marked unprocessed and omitted from the exported collection.
-
-| Setting | Script default | Customize for your study |
-|---|---|---|
-| AOI | `table` imported in Code Editor | Import a feature collection named `table` |
-| Dates | 2024-01-01 to 2025-01-01, end exclusive | Use month-aligned dates; search extends two months before and one after |
-| Cloud test | scene &lt; 10%; probability &gt; 65 **and** CDI &lt; −0.5 | Adjust thresholds only in your working copy after evaluation |
-| Output | `S2_Complete_Months`, 10 m, `EPSG:32638`, `maxPixels: 1e13` | Choose an appropriate CRS and Drive folder |
-
-**Export bands:** B1, B2, B3, B4, B5, B6, B7, B8, B8A, B9, B11, B12, `frequency`, `fill_source`; all cast to Float64. `fill_source` is 0 for original, 1 for filled and 2 for still masked pixels; an internal −1 marks an unprocessed empty month. Validity bands are used internally but not exported. The assessment is based on B4 and can miss masks in other bands.
+> **Ordering caveat:** candidates are sorted by increasing time distance, but Earth Engine’s mosaic prioritizes the last valid image. The script can select the **most distant**, rather than the closest, available candidate. See the [mosaic documentation](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic).
 
 ## 🏘️ Open Buildings + Sentinel-2
 
-The [Google Open Buildings V3 catalog](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons) describes building polygons inferred from approximately 50 cm satellite imagery. Each feature has a confidence score. The script filters at **≥ 0.75**, rasterizes confidence with `first`, requests an EPSG:4326 image at 10 m, thresholds it and replaces masked values with zero. This is spatial coarsening of fine-scale polygon information, not upsampling. It is not an explicitly computed building-area fraction or a guaranteed any-intersection rule.
+**[S2OpenBuildingv3.js](S2OpenBuildingv3.js)** rasterizes confidence-filtered Open Buildings V3 polygons and exports a binary label alongside a Sentinel-2 composite. The footprints derive from approximately 50 cm imagery; representation at 10 m is **spatial coarsening**, and small features may be lost.
 
-```mermaid
-flowchart LR
-  A[Open Buildings V3<br/>footprint polygons] --> B[Confidence ≥ 0.75]
-  B --> C[Rasterize confidence<br/>first reducer]
-  C --> D[Reproject to 10 m<br/>threshold and unmask to 0]
-  E[Sentinel-2 SR<br/>AOI and May 2023] --> F[Scene cloud ≤ 14%<br/>scale B bands by 0.0001]
-  F --> G[Median composite<br/>clip to AOI]
-  D --> H[Drive: binary labels<br/>10 m EPSG:4326]
-  G --> I[Drive: reflectance image<br/>10 m EPSG:4326]
-  H -. intended pair .- I
-  classDef input fill:#e1f1fb,stroke:#24719a,color:#102a43;
-  classDef process fill:#e4f4ec,stroke:#24815a,color:#123e2b;
-  classDef output fill:#fff2d7,stroke:#bd832a,color:#503500;
-  class A,E input; class B,C,D,F,G process; class H,I output;
-```
+![Open Buildings and Sentinel-2 workflow: confidence-filtered footprints become a 10 m label while Sentinel-2 scenes become a median composite](assets/openbuilding_workflow.svg)
 
-| Setting | Script default | Notes |
+| Branch | Implemented method | Drive output |
 |---|---|---|
-| AOI | `geometry` | Draw/import a geometry with this name; example comment refers to Lagos |
-| Confidence | ≥ 0.75 for raster labels | 0.65–0.70 and 0.70–0.75 are also displayed; 0.75 appears in both the second and highest display groups |
-| Sentinel-2 dates | 2023-05-01 through 2023-05-31 | End date 2023-06-01 is exclusive |
-| Sentinel-2 filter | scene cloud cover ≤ 14% | No per-pixel cloud/shadow masking |
-| Output | Drive folder `Building`, 10 m, `EPSG:4326` | Replace `{your_location_name}` in both descriptions |
+| **Buildings** | Confidence ≥ 0.75 → first confidence raster → reproject at 10 m → threshold and fill masked pixels with zero. | Binary label, 0 / 1 |
+| **Sentinel-2** | May 2023 scenes, cloud cover ≤ 14% → scale B bands by 0.0001 → median → clip. | Reflectance composite |
 
-The script exports all bands matching `B.*` from the surface-reflectance collection, scaled by `0.0001` and reduced to a median, plus a binary mask (`1` for retained rasterized footprints; `0` for unmasked background). Native Sentinel-2 bands have different resolutions; a 10 m export does not add original 10 m detail to coarser bands. Separate exports with the same nominal CRS and scale do **not** explicitly specify a common affine transform, and exact pixel alignment must be checked. Open Buildings inference occurred in May 2023, but the source imagery dates can differ from Sentinel-2 acquisitions; no temporal matching is implemented. The labels are model-derived, not ground truth.
+Both exports use nominal 10 m scale and EPSG:4326. A common pixel transform and exact temporal correspondence are **not** specified; verify alignment and dates before using the files as paired training data. The script does not calculate building-area fractions or guarantee that every intersecting footprint is represented.
 
-### Real footprint example
+<details>
+<summary><strong>📍 View an authentic Open Buildings example</strong></summary>
 
 <p align="center">
-  <img src="https://developers.google.com/earth-engine/datasets/images/GOOGLE/GOOGLE_Research_open-buildings_v3_polygons_sample.png" alt="Google Earth Engine catalog example of Open Buildings V3 polygons" width="76%"><br>
-  <sub>Actual Open Buildings V3 catalog visualization. Source: <a href="https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons">Google Earth Engine Data Catalog</a>; data © Google, CC BY 4.0. This is a catalog example, not an output generated by the script.</sub>
+  <img src="https://developers.google.com/earth-engine/datasets/images/GOOGLE/GOOGLE_Research_open-buildings_v3_polygons_sample.png" alt="Google Earth Engine catalog visualization of Open Buildings V3 polygons" width="76%"><br>
+  <sub>Actual V3 catalog visualization, not an output of this script. Source: <a href="https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings_v3_polygons">Google Earth Engine Data Catalog</a>; data © Google, CC BY 4.0.</sub>
 </p>
+</details>
 
 ## 🌐 S12OpenBuilding
 
@@ -116,19 +69,16 @@ The building script illustrates a related label-preparation step. It does not cr
 ## 🚀 Get started
 
 1. [Register for Earth Engine](https://developers.google.com/earth-engine/guides/access) and open the [Code Editor](https://code.earthengine.google.com/) with an enabled Cloud project.
-2. Open one of the JavaScript files above, copy its contents into a new Code Editor script and save your own working copy.
-3. For the cloud workflow, import your AOI as `table`; for the building workflow, draw or import an AOI named `geometry`. In the Code Editor Imports panel, set the corresponding variable name. Choose a small AOI within the relevant data coverage for a first run.
-4. In your working copy, adapt the dates, thresholds, output folder, descriptions and CRS. For the cloud script choose month-aligned start and exclusive end dates; the month count uses year/month differences.
-5. Run the script. Inspect the Console and map layers; turn layers on as needed. Review coverage, masking, label quality and alignment before relying on results.
-6. Open the **Tasks** tab, start the generated Drive exports and inspect the downloaded raster metadata, masks and pixels. Earth Engine processing and export quotas apply.
+2. Copy a script into the editor. Import an AOI named **table** for the cloud workflow, or draw/import **geometry** for the building workflow.
+3. In your working copy, adjust dates, thresholds, export descriptions, folder and CRS. Use month-aligned dates for the cloud script; the end date is exclusive.
+4. Run the script, inspect the Console and map layers, then start exports in the **Tasks** tab. Inspect raster masks, coverage and grid alignment after download.
 
 ## ⚠️ Technical limitations
 
-- **Cloud and shadow detection:** the AND condition is restrictive; SCL is selected but never used, and there is no explicit shadow detection. Undetected cloud, shadow or haze may remain. Scene filtering discards all pixels of rejected scenes. The [CDI API](https://developers.google.com/earth-engine/apidocs/ee-algorithms-sentinel2-cdi) describes a Level-1C input, whereas this script supplies Level-2A surface reflectance; behavior and scientific suitability require independent validation. Verify joins and band availability; missing matches or empty collections may cause errors.
-- **Temporal fill:** ascending sort combined with `mosaic()` prioritizes the farthest valid candidate, not the closest; replacement imagery also may span a substantial time interval and mix dates across pixels. No-data months are not filled. The original and replacement pixels can differ seasonally.
-- **Completeness:** frequency and fill decisions use B4, while other spectral bands can have different masks and native grids. Masked conditions in the fill-source construction and AOI coverage can affect the counts; a reported complete month is not a guarantee that every exported band is complete. Review per-band masks and export footprints independently.
-- **Building labels:** the confidence threshold trades coverage against confidence; zeros can include missed buildings, low-confidence detections or areas outside usable coverage. Small footprints and boundaries can be lost or altered on a coarse grid. The script does not compute fractional coverage, explicitly enforce a common image/label transform, or validate registration.
-- **Costs and reproducibility:** large AOIs and repeated region reductions can exceed service limits; cloud masks, collection availability, source dates and projection choices affect results. Record settings and independently validate outputs. Neither script includes training, segmentation evaluation or accuracy assessment against independent reference labels.
+- **Clouds and shadows:** the AND condition is restrictive; SCL is unused and no explicit shadow mask is implemented. The [CDI API](https://developers.google.com/earth-engine/apidocs/ee-algorithms-sentinel2-cdi) describes Level-1C input, while the script supplies Level-2A surface reflectance; validate suitability. Missing joins or empty collections can cause errors.
+- **Gap filling and completeness:** the mosaic ordering is described above. Months without input scenes are omitted. Frequency and completeness checks use B4, so they do not guarantee all bands are valid; independently inspect masks and export coverage.
+- **Building labels:** confidence filtering can omit buildings; zeros are not confirmed non-buildings. Labels are model-derived. Neither exact grid alignment nor temporal matching is implemented. Coarser native Sentinel-2 bands do not gain detail from a 10 m export.
+- **Reproducibility:** choose an appropriate CRS and review thresholds, source coverage, processing limits and imagery dates. The scripts do not train models or evaluate accuracy against independent reference data.
 
 ## 📚 References
 
