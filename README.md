@@ -16,7 +16,7 @@ Two ready-to-explore Earth Engine scripts: make monthly satellite images and cre
 
 ## ☁️ Pixel-level cloud filtering
 
-**[PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js)** brings clear satellite observations together into one image per month. It counts available observations and tries to fill gaps using nearby months. It first removes very cloudy scenes, so clear areas in those rejected scenes are not used.
+**[PixelLevelCloudFreeTimeSeriesS2.js](PixelLevelCloudFreeTimeSeriesS2.js)** creates monthly images, counts observations and fills some gaps using nearby months. It first removes very cloudy scenes, including any clear pixels in those scenes.
 
 ![Sentinel-2 cloud filtering workflow: join, mask, monthly median, temporal fill, assessment and export](assets/cloud_filtering_workflow.svg)
 
@@ -27,11 +27,11 @@ Two ready-to-explore Earth Engine scripts: make monthly satellite images and cre
 | **Composite + fill** | Monthly median and valid B4 observation frequency. Fill B4 gaps in months with data using masked images from M−2, M−1 and M+1. |
 | **Export** | Months assessed complete: 12 spectral bands, frequency and fill_source (0 original, 1 filled, 2 still masked), Float64, 10 m, EPSG:32638, to Drive. |
 
-> **Ordering caveat:** candidates are sorted by increasing time distance, but Earth Engine’s mosaic prioritizes the last valid image. The script can select the **most distant**, rather than the closest, available candidate. See the [mosaic documentation](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic).
+> **Gap-filling caveat:** Earth Engine's mosaic prioritizes the last valid image, so this script can select the **most distant**, rather than the closest, available candidate. See the [mosaic documentation](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic).
 
 ### Understand the output
 
-The exported `fill_source` band explains where each pixel came from. The script creates export tasks only for months it assesses as complete, so inspect masks separately as described below.
+The `fill_source` band shows where each pixel came from. Only months assessed as complete are exported; inspect masks separately.
 
 ![Fill source guide: zero is original, one is filled from another month, and two is still masked](assets/fill_source_guide.svg)
 
@@ -46,7 +46,7 @@ The exported `fill_source` band explains where each pixel came from. The script 
 | **Buildings** | Confidence ≥ 0.75 → first confidence raster → reproject at 10 m → threshold and fill masked pixels with zero. | Binary label, 0 / 1 |
 | **Sentinel-2** | May 2023 scenes, cloud cover ≤ 14% → scale B bands by 0.0001 → median → clip. | Reflectance composite |
 
-Both exports use nominal 10 m scale and EPSG:4326. A common pixel transform and exact temporal correspondence are **not** specified; verify alignment and dates before using the files as paired training data. The script does not calculate building-area fractions or guarantee that every intersecting footprint is represented.
+Both exports use nominal 10 m scale and EPSG:4326. Verify alignment and dates before using them together: a common pixel grid and exact temporal correspondence are **not** specified. The mask does not calculate building-area fractions or guarantee every footprint is represented.
 
 ### 📍 A real Open Buildings example
 
@@ -68,14 +68,7 @@ The [Sen2DINOv3 research repository](https://github.com/MehdiGolkarAmoli/Sen2DIN
   <sub>Original dataset distribution figure from <a href="https://github.com/MehdiGolkarAmoli/Sen2DINOv3/blob/main/assets/figure3_dataset_distribution.webp">Sen2DINOv3</a>; reproduced with attribution to Mehdi Golkar Amoli, Mahdi Hasanlou and Mahdi Panahi.</sub>
 </p>
 
-The building script illustrates a related label-preparation step. It does not create the geographic sample, patches, splits, quality controls or complete S12OpenBuilding dataset.
-
-### 🏙️ Building predictions on real imagery
-
-<p align="center">
-  <img src="assets/figure17_qualitative_results.webp" alt="Building predictions shown in green on satellite images in different landscapes" width="94%"><br>
-  <sub>Original qualitative-results figure from <a href="https://github.com/MehdiGolkarAmoli/Sen2DINOv3/blob/main/assets/figure17_qualitative_results.webp">Sen2DINOv3</a>, by Mehdi Golkar Amoli, Mahdi Hasanlou and Mahdi Panahi. Green overlays are research-model predictions; they are not outputs of the Earth Engine scripts or verified building footprints.</sub>
-</p>
+The building script illustrates a related label-preparation step; it does not reproduce the complete dataset, patches or splits.
 
 ## 🚀 Get started
 
@@ -91,7 +84,7 @@ The building script illustrates a related label-preparation step. It does not cr
 - **Clouds and shadows:** the AND condition is restrictive; SCL is unused and no explicit shadow mask is implemented. The [CDI API](https://developers.google.com/earth-engine/apidocs/ee-algorithms-sentinel2-cdi) describes Level-1C input, while the script supplies Level-2A surface reflectance; validate suitability. Missing joins or empty collections can cause errors.
 - **Gap filling and completeness:** the mosaic ordering is described above. Months without input scenes are omitted. Frequency and completeness checks use B4, so they do not guarantee all bands are valid; independently inspect masks and export coverage.
 - **Building labels:** confidence filtering can omit buildings; zeros are not confirmed non-buildings. Labels are model-derived. Neither exact grid alignment nor temporal matching is implemented. Coarser native Sentinel-2 bands do not gain detail from a 10 m export.
-- **Reproducibility:** choose an appropriate CRS and review thresholds, source coverage, processing limits and imagery dates. The scripts do not train models or evaluate accuracy against independent reference data.
+- **Before analysis:** check the CRS, thresholds, source coverage and imagery dates. Neither script trains models or measures accuracy against independent reference data.
 
 ## 📚 References
 
